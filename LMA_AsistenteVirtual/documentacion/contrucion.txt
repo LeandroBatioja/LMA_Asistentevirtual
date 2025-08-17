@@ -1,0 +1,27 @@
+¿Qué viene después?
+Aquí está el plan para avanzar juntos por semanas (te ayudo en cada paso):
+
+✅ Semana 1:
+Configurar entorno Python y voz ✅
+
+Comandos básicos: hora, abrir carpetas ✅
+
+🔜 Semana 2:
+Acceder a archivos: buscar, abrir, leer.
+
+Enviar correos por voz.
+
+Recordatorios o tareas locales.
+
+🔜 Semana 3:
+Controlar navegador: buscar en Google, Facebook, Instagram.
+
+Leer resultados.
+
+🔜 Semana 4:
+Integra comandos personalizados como: "escríbele a Javier en Facebook".
+
+🔜 Semana 5:
+Interfaz visual básica (opcional).
+
+Pruebas, grabación para demo.

@@ -1,0 +1,52 @@
+
+# Reparar instalación de Python 3.9 y crear entorno virtual .venv
+
+1. Desinstalar Python completamente:
+
+   - Ve a Panel de control > Programas > Desinstalar un programa
+   - Busca y desinstala todas las entradas que contengan "Python"
+   - Elimina manualmente las siguientes carpetas (si existen):
+     C:\Users\Luis Arana\AppData\Local\Programs\Python
+     C:\Users\Luis Arana\AppData\Local\pip
+     C:\Users\Luis Arana\AppData\Roaming\Python
+
+2. Descargar Python 3.9.13:
+
+   - Entra a: https://www.python.org/ftp/python/3.9.13/python-3.9.13-amd64.exe
+   - Ejecuta el instalador
+
+3. Instalar Python 3.9.13:
+
+   - Marca la casilla "Add Python to PATH"
+   - Selecciona "Customize installation"
+   - Asegúrate que estén marcadas estas opciones:
+       * pip
+       * venv
+       * ensurepip
+   - Haz clic en "Install Now"
+   - Espera que termine la instalación
+
+4. Abrir una nueva terminal PowerShell y verificar:
+
+   python --version
+   pip --version
+
+   Debe mostrar Python 3.9.13 y la versión de pip instalada.
+
+5. Crear entorno virtual y activarlo:
+
+   cd "C:\Users\Luis Arana\Desktop\corporation\LMA_AsistenteVirtual"
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+
+6. Actualizar pip dentro del entorno virtual:
+
+   pip install --upgrade pip
+
+7. Instalar paquetes que necesites, por ejemplo:
+
+   pip install js2py
+
+---
+
+¡Listo! Tu entorno virtual debe funcionar sin problemas.

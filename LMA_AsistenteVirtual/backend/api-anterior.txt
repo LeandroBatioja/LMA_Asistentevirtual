@@ -1,0 +1,142 @@
+from fastapi import FastAPI, HTTPException 
+from pydantic import BaseModel
+from fastapi.middleware.cors import CORSMiddleware  # <-- import CORS middleware
+import sys
+import os
+
+import subprocess
+from pathlib import Path
+from datetime import datetime
+
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+from db_conexion import obtener_conexion
+from comandos import obtener_comandos_por_modo
+
+import threading
+
+hilo_main = None
+proceso_main = None
+tiempo_inicio = None  # Cambiado para control dinámico
+
+# Modelos
+class ModoRequest(BaseModel):
+    modo: str
+
+class ModoResponse(BaseModel):
+    modo_actual: str
+
+class ModoSetResponse(BaseModel):
+    mensaje: str
+    modo_nuevo: str
+
+app = FastAPI(
+    title="API de Control de Asistente LMA",
+    description="Control y monitoreo del asistente inteligente desde frontend",
+    version="1.0.0"
+)
+
+# Agregar CORS middleware para permitir que el frontend (localhost:3000) acceda a la API
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],  # Aquí pon la URL y puerto de tu frontend React
+    allow_credentials=True,
+    allow_methods=["*"],  # Permite GET, POST, PUT, DELETE, etc.
+    allow_headers=["*"],
+)
+
+#verifica  el  modo  en  el  que  se encuentra [activo,aprendizaje,pregunta,abrir_archivo,agregar_correo,suspension]
+@app.get("/modo", response_model=ModoResponse)
+def obtener_modo_actual():
+    try:
+        conexion = obtener_conexion()
+        if conexion is None:
+            raise HTTPException(status_code=500, detail="No se pudo conectar a la base de datos")
+
+        cursor = conexion.cursor(dictionary=True)
+        cursor.execute("SELECT modo FROM estado_modo ORDER BY actualizado_en DESC LIMIT 1")
+        resultado = cursor.fetchone()
+        cursor.close()
+        conexion.close()
+
+        if resultado:
+            return {"modo_actual": resultado["modo"]}
+        else:
+            return {"modo_actual": "desconocido"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener el modo: {e}")
+
+#se puede  canviar  de  modo   se  al cualquier modo  
+@app.post("/cambiar-modo", response_model=ModoSetResponse)
+def cambiar_modo(modo_request: ModoRequest):
+    # Implementa aquí el cambio de modo, según tu lógica
+    return {"mensaje": "Función cambiar_modo aún no implementada", "modo_nuevo": modo_request.modo}
+
+#es  para  encender  el  asistente  inicia  el  main 
+@app.post("/iniciar-mine")
+def iniciar_main():
+    global proceso_main, tiempo_inicio
+
+    if proceso_main is not None and proceso_main.poll() is None:
+        return {"mensaje": "El asistente ya está en ejecución"}
+
+    ruta_main = "C:\\Users\\Luis Arana\\Desktop\\corporation\\LMA_AsistenteVirtual\\main.py"
+
+    proceso_main = subprocess.Popen(
+        [sys.executable, ruta_main],
+        creationflags=subprocess.CREATE_NEW_CONSOLE
+    )
+
+    tiempo_inicio = datetime.now()  # Se registra el inicio real aquí
+
+    return {"mensaje": "Asistente iniciado correctamente"}
+
+# detiene  el  main 
+@app.post("/detener-mine")
+def detener_main():
+    global proceso_main, tiempo_inicio
+
+    if proceso_main is None or proceso_main.poll() is not None:
+        return {"mensaje": "El asistente no está en ejecución"}
+
+    proceso_main.terminate()
+    proceso_main = None
+    tiempo_inicio = None  # Reinicia el tiempo
+    return {"mensaje": "Asistente detenido correctamente"}
+
+#  merifica    es  estado  ,  si  esta  coriendo  o  detenido  
+@app.get("/estado-mine")
+def estado_main():
+    global proceso_main
+
+    if proceso_main is not None and proceso_main.poll() is None:
+        return {"estado": "ejecutando"}
+
+    return {"estado": "detenido"}
+
+#  para  ver  el  tienpo  que  esta  encendido  
+@app.get("/estado/tiempo-activo")
+def obtener_tiempo_activo():
+    global tiempo_inicio, proceso_main
+
+    if proceso_main is None or proceso_main.poll() is not None or tiempo_inicio is None:
+        return {
+            "tiempo_activo_segundos": 0,
+            "formato_legible": "0h 0min 0s"
+        }
+
+    tiempo_actual = datetime.now()
+    tiempo_transcurrido = tiempo_actual - tiempo_inicio
+
+    horas, resto = divmod(tiempo_transcurrido.total_seconds(), 3600)
+    minutos, segundos = divmod(resto, 60)
+
+    return {
+        "tiempo_activo_segundos": int(tiempo_transcurrido.total_seconds()),
+        "formato_legible": f"{int(horas)}h {int(minutos)}min {int(segundos)}s"
+    }
+
+#para  ver  los  comandos    que  tiene  el  asistente  
+@app.get('/comandos')
+def api_obtener_comandos():
+    comandos = obtener_comandos_por_modo()
+    return comandos  
